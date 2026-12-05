@@ -1,0 +1,10 @@
+name: new setup
+on: workflow_dispatch
+jobs:
+  newjob:
+    runs-on: ubuntu-latest
+    steps: 
+      -name: first comment
+      run: echo "my name is amit"
+      -name: Second comment
+      run: echo "hello world"
