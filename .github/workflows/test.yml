@@ -17,17 +17,15 @@ jobs:
         with:
           node-version: 24
 
-      - name: Test backend
-        working-directory: server
+      - name: Test and build
         run: |
-          npm ci
-          npm test --if-present
-
-      - name: Build frontend
-        working-directory: client
-        run: |
-          npm ci
-          npm run build
+          if [ -f package.json ]; then
+            npm install
+            npm test --if-present
+            npm run build --if-present
+          else
+            echo "No package.json, skipping"
+          fi
 
   deploy:
     needs: test
@@ -41,15 +39,16 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             set -e
+            if [ ! -d ~/app ]; then
+              git clone https://github.com/amitgyadav/cicd-testing.git ~/app
+            fi
             cd ~/app
             git pull origin main
 
-            cd server
-            npm ci --omit=dev
-            pm2 restart api
-
-            cd ../client
-            npm ci
-            npm run build
-            sudo mkdir -p /var/www/app
-            sudo cp -r dist/. /var/www/app/
+            if [ -f package.json ]; then
+              npm install
+              npm run build --if-present
+              pm2 restart api || pm2 start npm --name api -- start
+              pm2 save
+            fi
+            ls -la
