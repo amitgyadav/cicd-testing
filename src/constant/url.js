@@ -8,7 +8,7 @@ const getEnvironment = () => {
     return "uat";
   }
 };
-console.log("getEnvironment", getEnvironment());
+console.log("getEnvironment", getEnvironment(),"Test");
 export const LIVE_API_URL = process.env.REACT_APP_LIVE_API_URL;
 export const UAT_API_URL = process.env.REACT_APP_UAT_API_URL;
 export const API_KEY = process.env.REACT_APP_API_KEY;
