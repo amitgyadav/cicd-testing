@@ -1,13 +1,55 @@
-name: new setup
+name: CI/CD
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+
+concurrency: production
 
 jobs:
-  newjob:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: first comment
-        run: echo "my name is amit"
+      - name: Get code
+        uses: actions/checkout@v5
 
-      - name: Second comment
-        run: echo "hello world"
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Test backend
+        working-directory: server
+        run: |
+          npm ci
+          npm test --if-present
+
+      - name: Build frontend
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Lightsail
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/app
+            git pull origin main
+
+            cd server
+            npm ci --omit=dev
+            pm2 restart api
+
+            cd ../client
+            npm ci
+            npm run build
+            sudo mkdir -p /var/www/app
+            sudo cp -r dist/. /var/www/app/
